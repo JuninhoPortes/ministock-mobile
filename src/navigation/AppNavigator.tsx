@@ -40,7 +40,7 @@ export function AppNavigator() {
             <Stack.Screen
               name="Products"
               component={ProductListScreen}
-              options={{ title: 'MiniStock' }}
+              options={{ headerShown: false }}
             />
 
             <Stack.Screen

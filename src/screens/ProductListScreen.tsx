@@ -1,32 +1,636 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useCallback, useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  FlatList,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { colors, fontSize, spacing } from '../styles/theme';
+import { EmptyState } from '../components/EmptyState';
+import { ErrorMessage } from '../components/ErrorMessage';
+import { Loading } from '../components/Loading';
+import { ProductCard } from '../components/ProductCard';
+import { useAuth } from '../contexts/AuthContext';
+import {
+  listCategories,
+  listProducts,
+  listProductsByCategory,
+  searchProducts,
+} from '../services/productService';
+import {
+  borderRadius,
+  colors,
+  fontSize,
+  shadow,
+  spacing,
+} from '../styles/theme';
+import { RootStackParamList } from '../types/navigation';
+import { Product } from '../types/product';
 
-export function ProductListScreen() {
+type ProductListScreenProps = NativeStackScreenProps<
+  RootStackParamList,
+  'Products'
+>;
+
+const PAGE_LIMIT = 10;
+
+export function ProductListScreen({ navigation }: ProductListScreenProps) {
+  const { signOut } = useAuth();
+
+  const [products, setProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<string[]>([]);
+  const [selectedCategory, setSelectedCategory] = useState('all');
+  const [searchTerm, setSearchTerm] = useState('');
+
+  const [skip, setSkip] = useState(0);
+  const [totalProducts, setTotalProducts] = useState(0);
+
+  const [isLoading, setIsLoading] = useState(true);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
+
+  const hasMoreProducts = products.length < totalProducts;
+
+  const loadCategories = useCallback(async () => {
+    try {
+      const response = await listCategories();
+      setCategories(response);
+    } catch {
+      setCategories([]);
+    }
+  }, []);
+
+  const fetchProducts = useCallback(
+    async ({
+      nextSkip = 0,
+      shouldRefresh = false,
+      shouldAppend = false,
+    }: {
+      nextSkip?: number;
+      shouldRefresh?: boolean;
+      shouldAppend?: boolean;
+    } = {}) => {
+      try {
+        if (shouldRefresh) {
+          setIsRefreshing(true);
+        } else if (shouldAppend) {
+          setIsLoadingMore(true);
+        } else {
+          setIsLoading(true);
+        }
+
+        setErrorMessage('');
+
+        const trimmedSearch = searchTerm.trim();
+
+        const response =
+          selectedCategory !== 'all'
+            ? await listProductsByCategory({
+                category: selectedCategory,
+                limit: PAGE_LIMIT,
+                skip: nextSkip,
+              })
+            : trimmedSearch
+              ? await searchProducts({ query: trimmedSearch })
+              : await listProducts({
+                  limit: PAGE_LIMIT,
+                  skip: nextSkip,
+                });
+
+        const responseProducts = response.products;
+
+        setProducts((currentProducts) =>
+          shouldAppend
+            ? [...currentProducts, ...responseProducts]
+            : responseProducts
+        );
+
+        setTotalProducts(response.total);
+        setSkip(nextSkip + PAGE_LIMIT);
+      } catch (error) {
+        if (error instanceof Error) {
+          setErrorMessage(error.message);
+        } else {
+          setErrorMessage('Não foi possível carregar os produtos.');
+        }
+      } finally {
+        setIsLoading(false);
+        setIsLoadingMore(false);
+        setIsRefreshing(false);
+      }
+    },
+    [searchTerm, selectedCategory]
+  );
+
+  useEffect(() => {
+    loadCategories();
+  }, [loadCategories]);
+
+  useEffect(() => {
+    const timeoutId = setTimeout(() => {
+      setSkip(0);
+      fetchProducts({ nextSkip: 0 });
+    }, 400);
+
+    return () => clearTimeout(timeoutId);
+  }, [fetchProducts]);
+
+  function handleRefresh() {
+    setSkip(0);
+    fetchProducts({ nextSkip: 0, shouldRefresh: true });
+  }
+
+  function handleLoadMore() {
+    const isSearchActive = Boolean(searchTerm.trim());
+
+    if (
+      isLoading ||
+      isLoadingMore ||
+      isRefreshing ||
+      !hasMoreProducts ||
+      isSearchActive
+    ) {
+      return;
+    }
+
+    fetchProducts({
+      nextSkip: skip,
+      shouldAppend: true,
+    });
+  }
+
+  function handleSelectCategory(category: string) {
+    setSelectedCategory(category);
+    setSkip(0);
+  }
+
+  function handleOpenDetails(product: Product) {
+    navigation.navigate('ProductDetail', {
+      productId: product.id,
+      product,
+    });
+  }
+
+  function handleCreateProduct() {
+    navigation.navigate('ProductForm');
+  }
+
+  async function handleLogout() {
+    await signOut();
+  }
+
+  if (isLoading && products.length === 0) {
+    return <Loading message="Carregando produtos..." />;
+  }
+
+//   function renderHeader() {
+//     return (
+//       <View style={styles.headerWrapper}>
+//         <View style={styles.topBar}>
+//           <View>
+//             <Text style={styles.appName}>MiniStock</Text>
+//             <Text style={styles.pageTitle}>Catálogo de produtos</Text>
+//             <Text style={styles.pageSubtitle}>
+//               Consulte, filtre e gerencie os produtos do estoque.
+//             </Text>
+//           </View>
+
+//           <TouchableOpacity
+//             style={styles.logoutButton}
+//             onPress={handleLogout}
+//             activeOpacity={0.85}
+//           >
+//             <Text style={styles.logoutButtonText}>Sair</Text>
+//           </TouchableOpacity>
+//         </View>
+
+//         <View style={styles.metricsRow}>
+//           <View style={styles.metricCard}>
+//             <Text style={styles.metricValue}>{products.length}</Text>
+//             <Text style={styles.metricLabel}>Produtos exibidos</Text>
+//           </View>
+
+//           <View style={styles.metricCard}>
+//             <Text style={styles.metricValue}>{totalProducts}</Text>
+//             <Text style={styles.metricLabel}>Resultados encontrados</Text>
+//           </View>
+//         </View>
+
+//         <View style={styles.filtersCard}>
+//           <TextInput
+//             style={styles.searchInput}
+//             placeholder="Buscar produto..."
+//             placeholderTextColor={colors.textSecondary}
+//             value={searchTerm}
+//             onChangeText={setSearchTerm}
+//             autoCapitalize="none"
+//             autoCorrect={false}
+//           />
+
+//           <ScrollView
+//             horizontal
+//             showsHorizontalScrollIndicator={false}
+//             contentContainerStyle={styles.categoriesContent}
+//           >
+//             <TouchableOpacity
+//               style={[
+//                 styles.categoryButton,
+//                 selectedCategory === 'all' && styles.categoryButtonActive,
+//               ]}
+//               onPress={() => handleSelectCategory('all')}
+//               activeOpacity={0.8}
+//             >
+//               <Text
+//                 style={[
+//                   styles.categoryButtonText,
+//                   selectedCategory === 'all' && styles.categoryButtonTextActive,
+//                 ]}
+//               >
+//                 Todas
+//               </Text>
+//             </TouchableOpacity>
+
+//             {categories.map((category) => (
+//               <TouchableOpacity
+//                 key={category}
+//                 style={[
+//                   styles.categoryButton,
+//                   selectedCategory === category && styles.categoryButtonActive,
+//                 ]}
+//                 onPress={() => handleSelectCategory(category)}
+//                 activeOpacity={0.8}
+//               >
+//                 <Text
+//                   style={[
+//                     styles.categoryButtonText,
+//                     selectedCategory === category &&
+//                       styles.categoryButtonTextActive,
+//                   ]}
+//                 >
+//                   {category}
+//                 </Text>
+//               </TouchableOpacity>
+//             ))}
+//           </ScrollView>
+
+//           <ErrorMessage message={errorMessage} />
+//         </View>
+//       </View>
+//     );
+//   }
+
+function renderHeader() {
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Produtos</Text>
-      <Text style={styles.subtitle}>Tela de listagem de produtos</Text>
+    <View>
+      <View style={styles.heroSection}>
+        <View style={styles.heroContent}>
+          <View style={styles.topBar}>
+            <View>
+              <Text style={styles.appName}>MiniStock</Text>
+              <Text style={styles.pageTitle}>Catálogo de produtos</Text>
+              <Text style={styles.pageSubtitle}>
+                Consulte, filtre e gerencie os produtos do estoque.
+              </Text>
+            </View>
+
+            <TouchableOpacity
+              style={styles.logoutButton}
+              onPress={handleLogout}
+              activeOpacity={0.85}
+            >
+              <Text style={styles.logoutButtonText}>Sair</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+
+      <View style={styles.headerWrapper}>
+        <View style={styles.metricsRow}>
+          <View style={styles.metricCard}>
+            <Text style={styles.metricValue}>{products.length}</Text>
+            <Text style={styles.metricLabel}>Produtos exibidos</Text>
+          </View>
+
+          <View style={styles.metricCard}>
+            <Text style={styles.metricValue}>{totalProducts}</Text>
+            <Text style={styles.metricLabel}>Resultados encontrados</Text>
+          </View>
+        </View>
+
+        <View style={styles.filtersCard}>
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Buscar produto..."
+            placeholderTextColor={colors.textSecondary}
+            value={searchTerm}
+            onChangeText={setSearchTerm}
+            autoCapitalize="none"
+            autoCorrect={false}
+          />
+
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.categoriesContent}
+          >
+            <TouchableOpacity
+              style={[
+                styles.categoryButton,
+                selectedCategory === 'all' && styles.categoryButtonActive,
+              ]}
+              onPress={() => handleSelectCategory('all')}
+              activeOpacity={0.8}
+            >
+              <Text
+                style={[
+                  styles.categoryButtonText,
+                  selectedCategory === 'all' && styles.categoryButtonTextActive,
+                ]}
+              >
+                Todas
+              </Text>
+            </TouchableOpacity>
+
+            {categories.map((category) => (
+              <TouchableOpacity
+                key={category}
+                style={[
+                  styles.categoryButton,
+                  selectedCategory === category && styles.categoryButtonActive,
+                ]}
+                onPress={() => handleSelectCategory(category)}
+                activeOpacity={0.8}
+              >
+                <Text
+                  style={[
+                    styles.categoryButtonText,
+                    selectedCategory === category &&
+                      styles.categoryButtonTextActive,
+                  ]}
+                >
+                  {category}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+
+          <ErrorMessage message={errorMessage} />
+        </View>
+      </View>
     </View>
   );
 }
 
+  return (
+    <SafeAreaView style={styles.safeArea}>
+      <View style={styles.container}>
+        <FlatList
+          data={products}
+          keyExtractor={(item) => String(item.id)}
+          ListHeaderComponent={renderHeader}
+          contentContainerStyle={[
+            styles.listContent,
+            products.length === 0 && styles.emptyListContent,
+          ]}
+          renderItem={({ item }) => (
+            <View style={styles.contentWrapper}>
+              <ProductCard product={item} onPress={handleOpenDetails} />
+            </View>
+          )}
+          ItemSeparatorComponent={() => <View style={styles.separator} />}
+          onEndReached={handleLoadMore}
+          onEndReachedThreshold={0.3}
+          refreshControl={
+            <RefreshControl
+              refreshing={isRefreshing}
+              onRefresh={handleRefresh}
+              colors={[colors.primary]}
+              tintColor={colors.primary}
+            />
+          }
+          ListEmptyComponent={
+            <View style={styles.contentWrapper}>
+              <EmptyState
+                title="Nenhum produto encontrado"
+                message="Tente buscar por outro termo ou selecionar outra categoria."
+              />
+            </View>
+          }
+          ListFooterComponent={
+            isLoadingMore ? (
+              <View style={styles.footerLoading}>
+                <ActivityIndicator color={colors.primary} />
+              </View>
+            ) : null
+          }
+        />
+
+        <TouchableOpacity
+          style={styles.floatingButton}
+          onPress={handleCreateProduct}
+          activeOpacity={0.85}
+        >
+          <Text style={styles.floatingButtonIcon}>+</Text>
+          <Text style={styles.floatingButtonText}>Novo produto</Text>
+        </TouchableOpacity>
+      </View>
+    </SafeAreaView>
+  );
+}
+
 const styles = StyleSheet.create({
-  container: {
+  safeArea: {
     flex: 1,
-    padding: spacing.lg,
-    alignItems: 'center',
-    justifyContent: 'center',
     backgroundColor: colors.background,
   },
-  title: {
-    fontSize: fontSize.xl,
-    fontWeight: '700',
+  container: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  listContent: {
+    paddingBottom: 112,
+  },
+  emptyListContent: {
+    flexGrow: 1,
+  },
+  contentWrapper: {
+    width: '100%',
+    maxWidth: 980,
+    alignSelf: 'center',
+    paddingHorizontal: spacing.md,
+  },
+  headerWrapper: {
+  width: '100%',
+  maxWidth: 980,
+  alignSelf: 'center',
+  paddingHorizontal: spacing.md,
+  paddingTop: spacing.lg,
+  paddingBottom: spacing.md,
+},
+topBar: {
+  flexDirection: 'row',
+  alignItems: 'flex-start',
+  justifyContent: 'space-between',
+  gap: spacing.md,
+},
+appName: {
+  color: '#BFDBFE',
+  fontSize: fontSize.sm,
+  fontWeight: '900',
+  letterSpacing: 0.8,
+  textTransform: 'uppercase',
+},
+pageTitle: {
+  marginTop: spacing.xs,
+  color: colors.textLight,
+  fontSize: 30,
+  fontWeight: '900',
+},
+pageSubtitle: {
+  marginTop: spacing.xs,
+  color: '#DBEAFE',
+  fontSize: fontSize.sm,
+  lineHeight: 20,
+},
+logoutButton: {
+  minHeight: 42,
+  paddingHorizontal: spacing.lg,
+  borderRadius: 999,
+  alignItems: 'center',
+  justifyContent: 'center',
+  backgroundColor: 'rgba(255,255,255,0.14)',
+  borderWidth: 1,
+  borderColor: 'rgba(255,255,255,0.28)',
+},
+logoutButtonText: {
+  color: colors.textLight,
+  fontSize: fontSize.sm,
+  fontWeight: '900',
+},
+  metricsRow: {
+    flexDirection: 'row',
+    gap: spacing.md,
+    marginBottom: spacing.md,
+  },
+  metricCard: {
+    flex: 1,
+    padding: spacing.lg,
+    borderRadius: borderRadius.lg,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    ...shadow,
+  },
+  metricValue: {
     color: colors.text,
+    fontSize: 26,
+    fontWeight: '900',
   },
-  subtitle: {
-    marginTop: spacing.sm,
-    fontSize: fontSize.md,
+  metricLabel: {
+    marginTop: spacing.xs,
     color: colors.textSecondary,
+    fontSize: fontSize.xs,
+    fontWeight: '800',
+    textTransform: 'uppercase',
   },
+  filtersCard: {
+    padding: spacing.md,
+    borderRadius: borderRadius.lg,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    gap: spacing.md,
+    ...shadow,
+  },
+  searchInput: {
+    height: 50,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: borderRadius.md,
+    paddingHorizontal: spacing.md,
+    backgroundColor: colors.background,
+    color: colors.text,
+    fontSize: fontSize.md,
+  },
+  categoriesContent: {
+    gap: spacing.sm,
+    paddingRight: spacing.md,
+  },
+  categoryButton: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: 999,
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  categoryButtonActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  categoryButtonText: {
+    color: colors.textSecondary,
+    fontSize: fontSize.sm,
+    fontWeight: '800',
+    textTransform: 'capitalize',
+  },
+  categoryButtonTextActive: {
+    color: colors.textLight,
+  },
+  separator: {
+    height: spacing.md,
+  },
+  footerLoading: {
+    paddingVertical: spacing.lg,
+  },
+  floatingButton: {
+    position: 'absolute',
+    right: spacing.lg,
+    bottom: spacing.lg,
+    minWidth: 154,
+    height: 56,
+    borderRadius: 999,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.lg,
+    backgroundColor: colors.primary,
+    ...shadow,
+  },
+  floatingButtonIcon: {
+    color: colors.textLight,
+    fontSize: 24,
+    lineHeight: 28,
+    fontWeight: '900',
+  },
+  floatingButtonText: {
+    color: colors.textLight,
+    fontSize: fontSize.sm,
+    fontWeight: '900',
+  },
+
+  heroSection: {
+  width: '100%',
+  backgroundColor: colors.primary,
+  paddingTop: spacing.lg,
+  paddingBottom: spacing.xl,
+},
+
+heroContent: {
+  width: '100%',
+  maxWidth: 980,
+  alignSelf: 'center',
+  paddingHorizontal: spacing.md,
+},
+
+
 });
