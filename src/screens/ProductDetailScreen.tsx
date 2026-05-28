@@ -123,7 +123,9 @@ export function ProductDetailScreen({
       setIsDeleting(true);
       setErrorMessage('');
 
-      await deleteProduct(product.id);
+      if (!product.isLocal) {
+        await deleteProduct(product.id);
+      }
 
       navigation.navigate({
         name: 'Products',
@@ -166,8 +168,15 @@ export function ProductDetailScreen({
     );
   }
 
+
   const imageUri = product.thumbnail || product.images?.[0];
 
+  const imageSource = product.localImage
+    ? product.localImage
+    : imageUri
+      ? { uri: imageUri }
+      : undefined;
+      
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView
@@ -199,9 +208,9 @@ export function ProductDetailScreen({
 
         <View style={styles.content}>
           <View style={styles.imageCard}>
-            {imageUri ? (
+            {imageSource ? (
               <Image
-                source={{ uri: imageUri }}
+                source={imageSource}
                 style={styles.image}
                 resizeMode="contain"
               />

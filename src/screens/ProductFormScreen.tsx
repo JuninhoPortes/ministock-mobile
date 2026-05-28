@@ -1,4 +1,5 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { getSuggestedProductImage } from '../utils/productImages';
 import { useState } from 'react';
 import {
   ActivityIndicator,
@@ -302,6 +303,26 @@ export function ProductFormScreen({
       setErrorMessage('');
 
       if (isEditing && product) {
+        if (product.isLocal) {
+          navigation.navigate({
+            name: 'Products',
+            params: {
+              updatedProduct: {
+                ...product,
+                ...formData,
+                id: product.id,
+                thumbnail: product.thumbnail,
+                localImage: product.localImage,
+                isLocal: true,
+                images: product.images,
+              },
+            },
+            merge: true,
+          });
+
+          return;
+        }
+
         const updatedProduct = await updateProduct(product.id, formData);
 
         navigation.navigate({
@@ -313,6 +334,8 @@ export function ProductFormScreen({
               ...formData,
               id: product.id,
               thumbnail: product.thumbnail,
+              localImage: product.localImage,
+              isLocal: product.isLocal,
               images: product.images,
             },
           },
@@ -323,6 +346,8 @@ export function ProductFormScreen({
       }
 
       const createdProduct = await createProduct(formData);
+      const suggestedImage = getSuggestedProductImage(formData.title);
+      const localCreatedProductId = Date.now();
 
       navigation.navigate({
         name: 'Products',
@@ -330,7 +355,10 @@ export function ProductFormScreen({
           createdProduct: {
             ...createdProduct,
             ...formData,
+            id: localCreatedProductId,
             thumbnail: createdProduct.thumbnail,
+            localImage: suggestedImage,
+            isLocal: true,
             images: createdProduct.images,
           },
         },

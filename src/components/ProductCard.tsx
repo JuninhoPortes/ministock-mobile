@@ -15,7 +15,9 @@ type ProductCardProps = {
 };
 
 export function ProductCard({ product, onPress }: ProductCardProps) {
-  const imageSource = product.thumbnail
+  const imageSource = product.localImage
+  ? product.localImage
+  : product.thumbnail
     ? { uri: product.thumbnail }
     : undefined;
 

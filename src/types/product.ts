@@ -1,3 +1,5 @@
+import { ImageSourcePropType } from 'react-native';
+
 export type Product = {
   id: number;
   title: string;
@@ -6,6 +8,8 @@ export type Product = {
   stock: number;
   category: string;
   thumbnail?: string;
+  localImage?: ImageSourcePropType;
+  isLocal?: boolean;
   images?: string[];
 };
 

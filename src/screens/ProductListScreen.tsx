@@ -227,10 +227,20 @@ export function ProductListScreen({ route, navigation, }: ProductListScreenProps
             }
 
             if (updatedProduct) {
-                localUpdatedProducts = {
-                    ...localUpdatedProducts,
-                    [updatedProduct.id]: updatedProduct,
-                };
+                const isCreatedLocalProduct = localCreatedProducts.some(
+                    (product) => product.id === updatedProduct.id
+                );
+
+                if (isCreatedLocalProduct) {
+                    localCreatedProducts = localCreatedProducts.map((product) =>
+                        product.id === updatedProduct.id ? updatedProduct : product
+                    );
+                } else {
+                    localUpdatedProducts = {
+                        ...localUpdatedProducts,
+                        [updatedProduct.id]: updatedProduct,
+                    };
+                }
             }
 
             if (deletedProductId) {
