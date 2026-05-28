@@ -176,7 +176,7 @@ export function ProductDetailScreen({
     : imageUri
       ? { uri: imageUri }
       : undefined;
-      
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView
@@ -187,7 +187,7 @@ export function ProductDetailScreen({
         <View style={styles.heroSection}>
           <View style={styles.heroContent}>
             <View style={styles.topBar}>
-              <View>
+              <View style={styles.headerTextBlock}>
                 <Text style={styles.appName}>MiniStock</Text>
                 <Text style={styles.pageTitle}>Detalhes do produto</Text>
                 <Text style={styles.pageSubtitle}>
@@ -304,6 +304,10 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: spacing.md,
   },
+  headerTextBlock: {
+    flex: 1,
+    paddingRight: spacing.sm,
+  },
   appName: {
     color: '#BFDBFE',
     fontSize: fontSize.sm,
@@ -314,8 +318,9 @@ const styles = StyleSheet.create({
   pageTitle: {
     marginTop: spacing.xs,
     color: colors.textLight,
-    fontSize: 30,
+    fontSize: 28,
     fontWeight: '900',
+    lineHeight: 34,
   },
   pageSubtitle: {
     marginTop: spacing.xs,
@@ -325,13 +330,14 @@ const styles = StyleSheet.create({
   },
   backHeaderButton: {
     minHeight: 42,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.md,
     borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(255,255,255,0.14)',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.28)',
+    flexShrink: 0,
   },
   backHeaderButtonText: {
     color: colors.textLight,

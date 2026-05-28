@@ -28,6 +28,7 @@ export function LoginScreen() {
     const [isPasswordVisible, setIsPasswordVisible] = useState(false);
     const [errorMessage, setErrorMessage] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [isInputFocused, setIsInputFocused] = useState(false);
 
     async function handleLogin() {
         if (!username.trim() || !password.trim()) {
@@ -82,6 +83,8 @@ export function LoginScreen() {
                         autoCapitalize="none"
                         autoCorrect={false}
                         editable={!isSubmitting}
+                        onFocus={() => setIsInputFocused(true)}
+                        onBlur={() => setIsInputFocused(false)}
                     />
 
                     <Text style={styles.label}>Senha</Text>
@@ -92,6 +95,8 @@ export function LoginScreen() {
                             onChangeText={setPassword}
                             secureTextEntry={!isPasswordVisible}
                             editable={!isSubmitting}
+                            onFocus={() => setIsInputFocused(true)}
+                            onBlur={() => setIsInputFocused(false)}
                         />
 
                         <TouchableOpacity
