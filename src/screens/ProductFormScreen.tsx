@@ -304,15 +304,19 @@ export function ProductFormScreen({
       if (isEditing && product) {
         const updatedProduct = await updateProduct(product.id, formData);
 
-        navigation.navigate('Products', {
-          updatedProduct: {
-            ...product,
-            ...updatedProduct,
-            ...formData,
-            id: product.id,
-            thumbnail: product.thumbnail,
-            images: product.images,
+        navigation.navigate({
+          name: 'Products',
+          params: {
+            updatedProduct: {
+              ...product,
+              ...updatedProduct,
+              ...formData,
+              id: product.id,
+              thumbnail: product.thumbnail,
+              images: product.images,
+            },
           },
+          merge: true,
         });
 
         return;
@@ -320,13 +324,17 @@ export function ProductFormScreen({
 
       const createdProduct = await createProduct(formData);
 
-      navigation.navigate('Products', {
-        createdProduct: {
-          ...createdProduct,
-          ...formData,
-          thumbnail: createdProduct.thumbnail,
-          images: createdProduct.images,
+      navigation.navigate({
+        name: 'Products',
+        params: {
+          createdProduct: {
+            ...createdProduct,
+            ...formData,
+            thumbnail: createdProduct.thumbnail,
+            images: createdProduct.images,
+          },
         },
+        merge: true,
       });
     } catch (error) {
       if (error instanceof Error) {

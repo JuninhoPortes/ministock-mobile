@@ -125,8 +125,12 @@ export function ProductDetailScreen({
 
       await deleteProduct(product.id);
 
-      navigation.navigate('Products', {
-        deletedProductId: product.id,
+      navigation.navigate({
+        name: 'Products',
+        params: {
+          deletedProductId: product.id,
+        },
+        merge: true,
       });
     } catch (error) {
       if (error instanceof Error) {

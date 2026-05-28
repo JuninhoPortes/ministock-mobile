@@ -1,4 +1,5 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useEffect, useState } from 'react';
 import {
     ActivityIndicator,
@@ -41,7 +42,11 @@ type ProductListScreenProps = NativeStackScreenProps<
 
 const PAGE_LIMIT = 10;
 
-export function ProductListScreen({ navigation }: ProductListScreenProps) {
+let localCreatedProducts: Product[] = [];
+let localUpdatedProducts: Record<number, Product> = {};
+let localDeletedProductIds = new Set<number>();
+
+export function ProductListScreen({ route, navigation, }: ProductListScreenProps) {
     const { signOut } = useAuth();
 
     const [products, setProducts] = useState<Product[]>([]);
@@ -57,7 +62,59 @@ export function ProductListScreen({ navigation }: ProductListScreenProps) {
     const [isRefreshing, setIsRefreshing] = useState(false);
     const [errorMessage, setErrorMessage] = useState('');
 
+
     const hasMoreProducts = products.length < totalProducts;
+
+    function productMatchesCurrentFilters(product: Product) {
+        const trimmedSearch = searchTerm.trim().toLowerCase();
+
+        if (
+            selectedCategory !== 'all' &&
+            product.category.toLowerCase() !== selectedCategory.toLowerCase()
+        ) {
+            return false;
+        }
+
+        if (!trimmedSearch) {
+            return true;
+        }
+
+        return (
+            product.title.toLowerCase().includes(trimmedSearch) ||
+            product.description.toLowerCase().includes(trimmedSearch) ||
+            product.category.toLowerCase().includes(trimmedSearch)
+        );
+    }
+
+    const applyLocalProductChanges = useCallback(
+        (apiProducts: Product[]) => {
+            const productsWithoutDeleted = apiProducts.filter(
+                (product) => !localDeletedProductIds.has(product.id)
+            );
+
+            const productsWithUpdates = productsWithoutDeleted.map((product) =>
+                localUpdatedProducts[product.id]
+                    ? localUpdatedProducts[product.id]
+                    : product
+            );
+
+            const visibleCreatedProducts = localCreatedProducts.filter(
+                (product) =>
+                    !localDeletedProductIds.has(product.id) &&
+                    productMatchesCurrentFilters(product)
+            );
+
+            const productsWithoutDuplicatedCreated = productsWithUpdates.filter(
+                (product) =>
+                    !visibleCreatedProducts.some(
+                        (createdProduct) => createdProduct.id === product.id
+                    )
+            );
+
+            return [...visibleCreatedProducts, ...productsWithoutDuplicatedCreated];
+        },
+        [searchTerm, selectedCategory]
+    );
 
     const loadCategories = useCallback(async () => {
         try {
@@ -105,15 +162,20 @@ export function ProductListScreen({ navigation }: ProductListScreenProps) {
                                 skip: nextSkip,
                             });
 
-                const responseProducts = response.products;
+                const responseProducts = applyLocalProductChanges(response.products);
 
                 setProducts((currentProducts) =>
                     shouldAppend
-                        ? [...currentProducts, ...responseProducts]
+                        ? applyLocalProductChanges([...currentProducts, ...response.products])
                         : responseProducts
                 );
 
-                setTotalProducts(response.total);
+                const localCreatedCount = localCreatedProducts.length;
+                const localDeletedCount = localDeletedProductIds.size;
+
+                setTotalProducts(
+                    Math.max(response.total + localCreatedCount - localDeletedCount, 0)
+                );
                 setSkip(nextSkip + PAGE_LIMIT);
             } catch (error) {
                 if (error instanceof Error) {
@@ -127,7 +189,7 @@ export function ProductListScreen({ navigation }: ProductListScreenProps) {
                 setIsRefreshing(false);
             }
         },
-        [searchTerm, selectedCategory]
+        [searchTerm, selectedCategory, applyLocalProductChanges]
     );
 
     useEffect(() => {
@@ -142,6 +204,63 @@ export function ProductListScreen({ navigation }: ProductListScreenProps) {
 
         return () => clearTimeout(timeoutId);
     }, [fetchProducts]);
+
+    useFocusEffect(
+        useCallback(() => {
+            const createdProduct = route.params?.createdProduct;
+            const updatedProduct = route.params?.updatedProduct;
+            const deletedProductId = route.params?.deletedProductId;
+
+            if (!createdProduct && !updatedProduct && !deletedProductId) {
+                return;
+            }
+
+            if (createdProduct) {
+                localCreatedProducts = [
+                    createdProduct,
+                    ...localCreatedProducts.filter(
+                        (product) => product.id !== createdProduct.id
+                    ),
+                ];
+
+                localDeletedProductIds.delete(createdProduct.id);
+            }
+
+            if (updatedProduct) {
+                localUpdatedProducts = {
+                    ...localUpdatedProducts,
+                    [updatedProduct.id]: updatedProduct,
+                };
+            }
+
+            if (deletedProductId) {
+                localDeletedProductIds.add(deletedProductId);
+
+                localCreatedProducts = localCreatedProducts.filter(
+                    (product) => product.id !== deletedProductId
+                );
+
+                const updatedProducts = { ...localUpdatedProducts };
+                delete updatedProducts[deletedProductId];
+                localUpdatedProducts = updatedProducts;
+            }
+
+            setProducts((currentProducts) => applyLocalProductChanges(currentProducts));
+
+            const localCreatedCount = localCreatedProducts.length;
+            const localDeletedCount = localDeletedProductIds.size;
+
+            setTotalProducts((currentTotal) =>
+                Math.max(currentTotal + localCreatedCount - localDeletedCount, 0)
+            );
+
+            navigation.setParams({
+                createdProduct: undefined,
+                updatedProduct: undefined,
+                deletedProductId: undefined,
+            });
+        }, [applyLocalProductChanges, navigation, route.params])
+    );
 
     function handleRefresh() {
         setSkip(0);
