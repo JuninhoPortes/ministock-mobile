@@ -125,7 +125,7 @@ export function ProductListScreen({ route, navigation, }: ProductListScreenProps
         }
     }, []);
 
-    const fetchProducts = useCallback(
+    const loadProducts = useCallback(
         async ({
             nextSkip = 0,
             shouldRefresh = false,
@@ -199,11 +199,11 @@ export function ProductListScreen({ route, navigation, }: ProductListScreenProps
     useEffect(() => {
         const timeoutId = setTimeout(() => {
             setSkip(0);
-            fetchProducts({ nextSkip: 0 });
+            loadProducts({ nextSkip: 0 });
         }, 400);
 
         return () => clearTimeout(timeoutId);
-    }, [fetchProducts]);
+    }, [loadProducts]);
 
     useFocusEffect(
         useCallback(() => {
@@ -274,7 +274,7 @@ export function ProductListScreen({ route, navigation, }: ProductListScreenProps
 
     function handleRefresh() {
         setSkip(0);
-        fetchProducts({ nextSkip: 0, shouldRefresh: true });
+        loadProducts({ nextSkip: 0, shouldRefresh: true });
     }
 
     function handleLoadMore() {
@@ -290,7 +290,7 @@ export function ProductListScreen({ route, navigation, }: ProductListScreenProps
             return;
         }
 
-        fetchProducts({
+        loadProducts({
             nextSkip: skip,
             shouldAppend: true,
         });
