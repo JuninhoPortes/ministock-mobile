@@ -52,7 +52,7 @@ export function AppNavigator() {
             <Stack.Screen
               name="ProductForm"
               component={ProductFormScreen}
-              options={{ title: 'Produto' }}
+              options={{ headerShown: false }}
             />
           </>
         ) : (
