@@ -5,6 +5,12 @@ import { ERROR_MESSAGES } from '../utils/errorMessages';
 
 const TOKEN_STORAGE_KEY = '@MiniStock:token';
 
+let unauthorizedHandler: (() => void) | null = null;
+
+export function setUnauthorizedHandler(handler: (() => void) | null) {
+  unauthorizedHandler = handler;
+}
+
 export const api = axios.create({
   baseURL: 'https://dummyjson.com',
   timeout: 10000,
@@ -30,6 +36,10 @@ api.interceptors.response.use(
   async (error: AxiosError) => {
     if (error.response?.status === 401) {
       await AsyncStorage.removeItem(TOKEN_STORAGE_KEY);
+
+      if (unauthorizedHandler) {
+        unauthorizedHandler();
+      }
 
       return Promise.reject(new Error(ERROR_MESSAGES.UNAUTHORIZED));
     }
