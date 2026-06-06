@@ -320,101 +320,6 @@ export function ProductListScreen({ route, navigation, }: ProductListScreenProps
         return <Loading message="Carregando produtos..." />;
     }
 
-    //   function renderHeader() {
-    //     return (
-    //       <View style={styles.headerWrapper}>
-    //         <View style={styles.topBar}>
-    //           <View>
-    //             <Text style={styles.appName}>MiniStock</Text>
-    //             <Text style={styles.pageTitle}>Catálogo de produtos</Text>
-    //             <Text style={styles.pageSubtitle}>
-    //               Consulte, filtre e gerencie os produtos do estoque.
-    //             </Text>
-    //           </View>
-
-    //           <TouchableOpacity
-    //             style={styles.logoutButton}
-    //             onPress={handleLogout}
-    //             activeOpacity={0.85}
-    //           >
-    //             <Text style={styles.logoutButtonText}>Sair</Text>
-    //           </TouchableOpacity>
-    //         </View>
-
-    //         <View style={styles.metricsRow}>
-    //           <View style={styles.metricCard}>
-    //             <Text style={styles.metricValue}>{products.length}</Text>
-    //             <Text style={styles.metricLabel}>Produtos exibidos</Text>
-    //           </View>
-
-    //           <View style={styles.metricCard}>
-    //             <Text style={styles.metricValue}>{totalProducts}</Text>
-    //             <Text style={styles.metricLabel}>Resultados encontrados</Text>
-    //           </View>
-    //         </View>
-
-    //         <View style={styles.filtersCard}>
-    //           <TextInput
-    //             style={styles.searchInput}
-    //             placeholder="Buscar produto..."
-    //             placeholderTextColor={colors.textSecondary}
-    //             value={searchTerm}
-    //             onChangeText={setSearchTerm}
-    //             autoCapitalize="none"
-    //             autoCorrect={false}
-    //           />
-
-    //           <ScrollView
-    //             horizontal
-    //             showsHorizontalScrollIndicator={false}
-    //             contentContainerStyle={styles.categoriesContent}
-    //           >
-    //             <TouchableOpacity
-    //               style={[
-    //                 styles.categoryButton,
-    //                 selectedCategory === 'all' && styles.categoryButtonActive,
-    //               ]}
-    //               onPress={() => handleSelectCategory('all')}
-    //               activeOpacity={0.8}
-    //             >
-    //               <Text
-    //                 style={[
-    //                   styles.categoryButtonText,
-    //                   selectedCategory === 'all' && styles.categoryButtonTextActive,
-    //                 ]}
-    //               >
-    //                 Todas
-    //               </Text>
-    //             </TouchableOpacity>
-
-    //             {categories.map((category) => (
-    //               <TouchableOpacity
-    //                 key={category}
-    //                 style={[
-    //                   styles.categoryButton,
-    //                   selectedCategory === category && styles.categoryButtonActive,
-    //                 ]}
-    //                 onPress={() => handleSelectCategory(category)}
-    //                 activeOpacity={0.8}
-    //               >
-    //                 <Text
-    //                   style={[
-    //                     styles.categoryButtonText,
-    //                     selectedCategory === category &&
-    //                       styles.categoryButtonTextActive,
-    //                   ]}
-    //                 >
-    //                   {category}
-    //                 </Text>
-    //               </TouchableOpacity>
-    //             ))}
-    //           </ScrollView>
-
-    //           <ErrorMessage message={errorMessage} />
-    //         </View>
-    //       </View>
-    //     );
-    //   }
 
     function renderHeader() {
         return (
@@ -766,6 +671,4 @@ const styles = StyleSheet.create({
         alignSelf: 'center',
         paddingHorizontal: spacing.md,
     },
-
-
 });
