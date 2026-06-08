@@ -75,7 +75,78 @@ a - abrir no Android
 w - abrir no navegador
 ```
 
-Também é possível escanear o QR Code com o aplicativo Expo Go, desde que a versão instalada seja compatível com o SDK utilizado no projeto.
+Também é possível escanear o QR Code com o aplicativo Expo Go, desde que esteja instalada a versão compatível com o **Expo SDK 56**. Caso a versão disponível na Play Store/App Store não seja compatível, consulte a seção abaixo sobre instalação manual do Expo Go para SDK 56.
+
+## Observação sobre o Expo Go e o Expo SDK 56
+
+Este projeto foi desenvolvido utilizando **Expo SDK 56**.
+
+No momento, a versão do **Expo Go** disponível diretamente na Google Play Store ou App Store pode não ser compatível com projetos criados no SDK 56. A própria documentação/changelog da Expo informa que o Expo Go para SDK 56 não está disponível diretamente nas lojas oficiais de aplicativos. Por isso, ao tentar abrir o projeto pelo celular, pode aparecer a seguinte mensagem:
+
+```txt
+Project is incompatible with this version of Expo Go
+```
+
+Caso isso aconteça, será necessário instalar manualmente a versão do Expo Go compatível com o **SDK 56** pela página oficial da Expo.
+
+### Como instalar o Expo Go compatível com o SDK 56 no Android
+
+1. Acesse a página oficial do Expo Go:
+
+```txt
+https://expo.dev/go
+```
+
+2. Na página, selecione as opções:
+
+```txt
+SDK Version: SDK 56
+Platform: Android
+App type: Android device
+```
+
+3. Baixe o arquivo `.apk` disponibilizado pela Expo.
+
+4. No celular Android, permita a instalação de aplicativos de fontes externas, caso o sistema solicite essa autorização.
+
+5. Instale o arquivo `.apk` baixado.
+
+6. Após a instalação, volte ao computador e execute o projeto:
+
+```bash
+npx expo start -c --lan
+```
+
+7. Escaneie o QR Code com o aplicativo Expo Go instalado manualmente.
+
+### Execução pelo navegador
+
+Caso prefira testar pelo navegador, execute:
+
+```bash
+npx expo start
+```
+
+Depois pressione:
+
+```txt
+w
+```
+
+Essa opção abre o app no navegador e também permite testar o fluxo principal da aplicação.
+
+### Observação importante
+
+Para testar no celular físico, o computador e o celular devem estar conectados à mesma rede Wi-Fi ao utilizar a opção `--lan`.
+
+Caso o projeto esteja dentro de uma pasta sincronizada com o OneDrive, Google Drive ou serviço semelhante, recomenda-se movê-lo para uma pasta local, por exemplo:
+
+```txt
+C:\Projetos\ministock-mobile
+```
+
+Isso evita possíveis problemas do Metro Bundler ao indexar arquivos dentro de `node_modules`.
+
 
 ## Estrutura de pastas
 
